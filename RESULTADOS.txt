@@ -1,0 +1,9 @@
+Prueba del motor DSP C++17 en Linux x86_64 (no es validación AU ni Logic Pro).
+Señal sintética: dos sinusoides, clipping simulado a +/-0,62.
+MSE = error cuadrático medio contra la señal sintética sin clipping.
+44100 Hz: MSE clipping 0.016945 -> 0.000383879; improvement 16.4485 dB
+48000 Hz: MSE clipping 0.0169453 -> 0.000157556; improvement 20.3161 dB
+96000 Hz: MSE clipping 0.0169464 -> 0.000139698; improvement 20.8389 dB
+192000 Hz: MSE clipping 0.016947 -> 0.00170615; improvement 9.97077 dB
+All DSP checks passed.
+Pruebas: latencia, señal limpia, A/B, recovery 0 %, delta, umbral manual, cambios de tamaño de bloque y canal estéreo.
