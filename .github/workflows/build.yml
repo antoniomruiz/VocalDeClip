@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           COMPONENT="$(find build -type d -name 'Vocal DeClip.component' -print -quit)"
           test -d "$COMPONENT"
-          lipo -verify_arch arm64 "$COMPONENT/Contents/MacOS/Vocal DeClip"
+          lipo "$COMPONENT/Contents/MacOS/Vocal DeClip" -verify_arch arm64
           codesign --force --deep --sign - "$COMPONENT"
           codesign --verify --deep --strict --verbose=2 "$COMPONENT"
           mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
