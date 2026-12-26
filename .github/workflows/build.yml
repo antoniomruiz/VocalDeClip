@@ -1,0 +1,52 @@
+name: Generar instalador ARM64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar Apple Silicon
+        run: |
+          uname -m
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+      - name: Pruebas DSP
+        run: |
+          cmake --build build --target declip_tests -j 3
+          ctest --test-dir build --output-on-failure
+      - name: Compilar Audio Unit
+        run: cmake --build build --target VocalDeClip_AU -j 3
+      - name: Validar AU e instalar en el servidor
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMPONENT="$(find build -type d -name 'Vocal DeClip.component' -print -quit)"
+          test -d "$COMPONENT"
+          lipo -verify_arch arm64 "$COMPONENT/Contents/MacOS/Vocal DeClip"
+          codesign --force --deep --sign - "$COMPONENT"
+          codesign --verify --deep --strict --verbose=2 "$COMPONENT"
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
+          ditto "$COMPONENT" "$HOME/Library/Audio/Plug-Ins/Components/Vocal DeClip.component"
+          # The installed component must pass validation before generating any installer.
+          auval -v aufx Vdcl Vctl
+      - name: Crear paquete instalador macOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist payload
+          ditto "$HOME/Library/Audio/Plug-Ins/Components/Vocal DeClip.component" "payload/Vocal DeClip.component"
+          pkgbuild --root payload --install-location /Library/Audio/Plug-Ins/Components --identifier com.vocaltools.vocaldeclip.pkg --version 0.1.0 --ownership recommended "dist/VocalDeClip.pkg"
+          pkgutil --payload-files "dist/VocalDeClip.pkg"
+          shasum -a 256 "dist/VocalDeClip.pkg" > "dist/SHA256.txt"
+      - name: Descargar resultado
+        uses: actions/upload-artifact@v4
+        with:
+          name: VocalDeClip-installer-arm64
+          path: dist/
+          if-no-files-found: error
